@@ -63,3 +63,10 @@ typedef struct
 } player;
 
 typedef void (fn_state) ( void );
+
+// global vars and functions for main
+extern player players[PLAYER_QUANTITY];
+void input_poll ( void );
+void timer_step ( void );
+void draw_board ( map _map );
+void game_logic ( void );

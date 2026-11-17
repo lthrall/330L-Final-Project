@@ -1,0 +1,12 @@
+../Core/Src/tmpl.c:123:13:input_poll	1
+../Core/Src/tmpl.c:139:13:poll_switches	1
+../Core/Src/tmpl.c:149:13:poll_potentiometers	1
+../Core/Src/tmpl.c:159:13:timer_step	1
+../Core/Src/tmpl.c:172:13:draw_board	28
+../Core/Src/tmpl.c:303:13:game_logic	7
+../Core/Src/tmpl.c:376:6:state_start	1
+../Core/Src/tmpl.c:386:6:state_p1_place	1
+../Core/Src/tmpl.c:396:6:state_p2_place	1
+../Core/Src/tmpl.c:406:6:state_p1_turn	1
+../Core/Src/tmpl.c:416:6:state_p2_turn	1
+../Core/Src/tmpl.c:426:6:state_result	1

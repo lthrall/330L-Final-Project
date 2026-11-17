@@ -23,7 +23,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include "tmpl.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -146,6 +146,12 @@ int main(void)
   MX_TIM7_Init();
   /* USER CODE BEGIN 2 */
 
+  /*** Map Test Pattern ***/
+  players[PLAYER_A].maps[SHIP].horizontal[0][0] = HIT;
+  players[PLAYER_A].maps[SHIP].horizontal[1][1] = MISS;
+  players[PLAYER_A].maps[SHIP].horizontal[2][2] = CURSOR;
+
+
   /*** Configure GPIOs ***/
   GPIOD->MODER = 0x55555555; // set all Port D pins to outputs
   GPIOA->MODER |= 0x000000FF; // Port A mode register - make A0 to A3 analog pins
@@ -184,43 +190,47 @@ int main(void)
 
   while (1)
   {
-	  int i,j;
-
-	  Message_Pointer = &Message[0];
-	  Save_Pointer = &Message[0];
-	  Message_Length = sizeof(Message)/sizeof(Message[0]);
-	  Delay_msec = 200;
-	  Animate_On = 1;
-
-	  //********* Reset CRC value ********************
-	  CRC->CR |= 1;
-
-	  //********* Calculate CRC **********************
-	  for (i = 0; i < Message_Length; i++) {
-		  CRC->DR = (uint32_t)Message[i];
-	  }
-
-	  //********* Read CRC value into CRC_Rx  ********
-	  CRC_Rx = CRC->DR;
-
-	  GPIOD->ODR = CRC_Rx ^ CRC_Tx;  //XOR the sent(uint32_t) Message[i]; and received CRC values and display on LEDs
-
-	  HAL_Delay(5000);           // Delay 5 seconds to allow message to scroll
-
-	  Animate_On = 0;            // Stop scrolling message
-	  Seven_Segment(CRC_Tx);     // Display CRC for sent message
-	  HAL_Delay(1000);           // Delay 1 second
-	  for (i=0 ; i<8 ; i++)      // Clear the display
-	  	  {
-	  		  Seven_Segment_Digit(i,SPACE,0);
-	  	  }
-
-	  HAL_Delay(500);           // Delay 1/2 second
-	  Seven_Segment(CRC_Rx);    // Display CRC calculated from received message
-	  HAL_Delay(1000);          // Delay for 1 second
-
+//	  int i,j;
+//
+//	  Message_Pointer = &Message[0];
+//	  Save_Pointer = &Message[0];
+//	  Message_Length = sizeof(Message)/sizeof(Message[0]);
+//	  Delay_msec = 200;
+//	  Animate_On = 1;
+//
+//	  //********* Reset CRC value ********************
+//	  CRC->CR |= 1;
+//
+//	  //********* Calculate CRC **********************
+//	  for (i = 0; i < Message_Length; i++) {
+//		  CRC->DR = (uint32_t)Message[i];
+//	  }
+//
+//	  //********* Read CRC value into CRC_Rx  ********
+//	  CRC_Rx = CRC->DR;
+//
+//	  GPIOD->ODR = CRC_Rx ^ CRC_Tx;  //XOR the sent(uint32_t) Message[i]; and received CRC values and display on LEDs
+//
+//	  HAL_Delay(5000);           // Delay 5 seconds to allow message to scroll
+//
+//	  Animate_On = 0;            // Stop scrolling message
+//	  Seven_Segment(CRC_Tx);     // Display CRC for sent message
+//	  HAL_Delay(1000);           // Delay 1 second
+//	  for (i=0 ; i<8 ; i++)      // Clear the display
+//	  	  {
+//	  		  Seven_Segment_Digit(i,SPACE,0);
+//	  	  }
+//
+//	  HAL_Delay(500);           // Delay 1/2 second
+//	  Seven_Segment(CRC_Rx);    // Display CRC calculated from received message
+//	  HAL_Delay(1000);          // Delay for 1 second
+//
 
     /* USER CODE BEGIN 3 */
+
+	  input_poll();
+	  game_logic();
+	  draw_board(players[PLAYER_A].maps[SHIP]);
   }
   /* USER CODE END 3 */
 }

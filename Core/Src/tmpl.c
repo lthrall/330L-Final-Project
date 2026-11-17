@@ -8,6 +8,8 @@
 
 // headers
 #include "tmpl.h"
+#include <stdio.h>
+#include <stdbool.h>
 
 // forward declarations
 static void poll_switches ( void );
@@ -39,7 +41,7 @@ struct
 	bool pc10;             // true IF PC10 is down ELSE false
 	bool pc11;             // true IF PC11 is down ELSE false
 	unsigned short _pa[3]; // raw potentiometer values (3 potentiometers -> 3 values -> array of 3 shorts)
-	unsigned int time;     // the time (in ms) since the board started (incremented by timer interrupt)
+	volatile unsigned int time;     // the time (in ms) since the board started (incremented by timer interrupt)
 } 
 device_state =
 {
@@ -86,8 +88,8 @@ player players[PLAYER_QUANTITY]  =
 			// player A's shot map is empty when the game starts
 			[SHOT] =
 			{
-				.horizontal = { 0 },
-				.vertical   = { 0 },
+				.horizontal = { { 0 } },
+				.vertical   = { { 0 } },
 			}
 		}
 		
@@ -104,15 +106,15 @@ player players[PLAYER_QUANTITY]  =
 			// player B's ship map is empty when the game starts
 			[SHIP] =
 			{
-				.horizontal = { 0 },
-				.vertical   = { 0 },
+				.horizontal = { { 0 } },
+				.vertical   = { { 0 } },
 			},
 
 			// player B's shot map is empty when the game starts
 			[SHOT] =
 			{
-				.horizontal = { 0 },
-				.vertical   = { 0 },
+				.horizontal = { { 0 } },
+				.vertical   = { { 0 } },
 			}
 		},
 	},
@@ -174,7 +176,7 @@ extern void draw_board ( map _map )
 	unsigned char _board[8] = { 0 };
 
 	//Misses display at 50% brightness
-	bool should_dim   = (device_state.time % 10 < 5 );
+	bool should_dim   = (device_state.time % 10 < 2 ); // 50% brightness is still visually pretty similar to full, I lowered it to 20 for now
 
 	//Cursor blinks every 250 milliseconds
 	bool should_blink = ( (device_state.time / 250) % 2 == 0 );
@@ -207,7 +209,7 @@ extern void draw_board ( map _map )
 			break;
 
 			case HIT:
-			_board[i] |= SEG7_MIDDLE:
+			_board[i] |= SEG7_MIDDLE;
 			break;
 
 			case MISS:
@@ -226,7 +228,7 @@ extern void draw_board ( map _map )
 			break;
 
 			case HIT:
-			_board[i] |= SEG7_BOTTOM:
+			_board[i] |= SEG7_BOTTOM;
 			break;
 
 			case MISS:
@@ -290,10 +292,10 @@ extern void draw_board ( map _map )
 	}
 
 	// write the board array to the seven segment display
-	for(int i = 0; i < 8; i++)
-		GPIOE->ODR = (0XFF00 | ~_board[i]) & ~(1<<((7-i)+8)),
+	for(int i = 0; i < 8; i++) {
+		GPIOE->ODR = (0XFF00 | ~(uint32_t)_board[i]) & ~(1<<((7-i)+8));
 		GPIOE->ODR |= 0xFF00;
-
+	}
 	// done
 	return;
 }
