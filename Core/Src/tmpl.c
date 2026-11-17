@@ -14,12 +14,12 @@ static void poll_switches ( void );
 static void poll_potentiometers ( void );
 static void store_message ( const char *p_message );
 
-static fn_state *state_start;
-static fn_state *state_p1_place;
-static fn_state *state_p2_place;
-static fn_state *state_p1_turn;
-static fn_state *state_p2_turn;
-static fn_state *state_result;
+static fn_state state_start;
+static fn_state state_p1_place;
+static fn_state state_p2_place;
+static fn_state state_p1_turn;
+static fn_state state_p2_turn;
+static fn_state state_result;
 
 // data
 static fn_state *_pfn_states[] =
@@ -172,7 +172,11 @@ extern void draw_board ( map _map )
 
 	// initialized data
 	unsigned char _board[8] = { 0 };
-	bool should_dim   = (device_state.time % 5 == 0 );
+
+	//Misses display at 50% brightness
+	bool should_dim   = (device_state.time % 10 < 5 );
+
+	//Cursor blinks every 250 milliseconds
 	bool should_blink = ( (device_state.time / 250) % 2 == 0 );
 
 	// draw the horizontal segments
@@ -196,22 +200,86 @@ extern void draw_board ( map _map )
 				break;
 		}
 
-		// todo: set the middle segment based on the horizontal[1] map
-		//
+		// Set the middle horizontal segment
+		switch (_map.horizontal[1][i])
+		{
+			case STILL:
+			break;
 
-		// todo: set the bottom segment based on the horizontal[2] map
-		//
+			case HIT:
+			_board[i] |= SEG7_MIDDLE:
+			break;
+
+			case MISS:
+			_board[i] |= should_dim ? SEG7_MIDDLE : 0;
+			break;
+
+			case CURSOR:
+			_board[i] |= should_blink ? SEG7_MIDDLE : 0;
+			break;
+		}
+
+		// Set the bottom horizontal segment
+		switch (_map.horizontal[2][i])
+		{
+			case STILL:
+			break;
+
+			case HIT:
+			_board[i] |= SEG7_BOTTOM:
+			break;
+
+			case MISS:
+			_board[i] |= should_dim ? SEG7_BOTTOM : 0;
+			break;
+
+			case CURSOR:
+			_board[i] |= should_blink ? SEG7_BOTTOM : 0;
+			break;
+		}
 	}
 
 	// draw the vertical segments
 	for (size_t i = 0; i < 8; i++)
 	{
 
-		// todo: set the top left segment based on the vertical[0] map
-		//
+		// Set the top left segment
+		switch(_map.vertical[0][2*i])
+		{
+			case STILL:
+			break;
 
-		// todo: set the top right segment based on the vertical[0] map
-		//
+			case HIT:
+			_board[i] |= SEG7_TOP_LEFT;
+			break;
+
+			case MISS:
+			_board[i] |= should_dim ? SEG7_TOP_LEFT : 0;
+			break;
+
+			case CURSOR:
+			_board[i] |= should_blink ? SEG7_TOP_LEFT : 0;
+			break;
+		}
+
+		// Set the top right segment
+		switch (_map.vertical[0][2*i + 1])
+		{
+			case STILL:
+			break;
+
+			case HIT:
+			_board[i] |= SEG7_TOP_RIGHT;
+			break;
+
+			case MISS:
+			_board[i] |= should_dim ? SEG7_TOP_RIGHT : 0;
+			break;
+
+			case CURSOR: 
+			_board[i] |= should_blink ? SEG7_TOP_RIGHT : 0;
+			break;
+		}
 
 		// todo: set the bottom left segment based on the vertical[1] map
 		//
