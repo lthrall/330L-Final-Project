@@ -72,6 +72,41 @@ void MX_USB_HOST_Process(void);
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
 
+
+// Reads potentiometer value
+static unsigned short read_potent (int channel) {
+	ADC1->SQR3 = channel;
+	ADC1->CR2 |= (1 << 30);
+	while(!(ADC1->SR & 1<<1));
+	return ADC1->DR;
+}
+
+// Calculates number of columns in a row
+static int row_width (int row) {
+	return (row%2) ? 16 : 8;
+}
+
+// Write into a segment on the map
+static void set_segment(map *m, int row, int col, unsigned char value) {
+	switch (row) {
+		case 0:
+			m->horizontal[0][col] = value;
+			break;
+		case 1:
+			m->vertical[0][col] = value;
+			break;
+		case 2:
+			m->horizontal[1][col] = value;
+			break;
+		case 3:
+			m->vertical[1][col] = value;
+			break;
+		case 4:
+			m->horizontal[2][col] = value;
+			break;
+	}
+}
+
 char ramp = 0;
 char RED_BRT = 0;
 char GREEN_BRT = 0;
@@ -147,9 +182,9 @@ int main(void)
   /* USER CODE BEGIN 2 */
 
   /*** Map Test Pattern ***/
-  players[PLAYER_A].maps[SHIP].horizontal[0][0] = HIT;
-  players[PLAYER_A].maps[SHIP].horizontal[1][1] = MISS;
-  players[PLAYER_A].maps[SHIP].horizontal[2][2] = CURSOR;
+//  players[PLAYER_A].maps[SHIP].horizontal[0][0] = HIT;
+//  players[PLAYER_A].maps[SHIP].horizontal[1][1] = MISS;
+//  players[PLAYER_A].maps[SHIP].horizontal[2][2] = CURSOR;
 
 
   /*** Configure GPIOs ***/
@@ -230,7 +265,17 @@ int main(void)
 
 	  input_poll();
 	  game_logic();
-	  draw_board(players[PLAYER_A].maps[SHIP]);
+
+	//  draw_board(players[PLAYER_A].maps[SHIP]); 	Draw test pattern
+
+
+	  int row = read_potent(1) * 5 / 4096;
+	  int col = read_potent(2) * row_width(row) / 4096;
+
+	  map view = players[PLAYER_A].maps[SHIP];
+	  set_segment(&view, row, col, CURSOR);
+	  draw_board(view);
+
   }
   /* USER CODE END 3 */
 }
