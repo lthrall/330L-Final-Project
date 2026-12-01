@@ -32,6 +32,7 @@ extern "C" {
 extern void Seven_Segment_Digit (unsigned char digit, unsigned char hex_char, unsigned char dot);
 extern void Seven_Segment_ASCII (unsigned char digit, unsigned char ascii_char, unsigned char dot);
 extern void Seven_Segment(unsigned int HexValue);
+extern unsigned char _7SEG_ASCII[];
 
 
 #define SPACE 45

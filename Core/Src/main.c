@@ -24,6 +24,8 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "tmpl.h"
+#include <string.h>
+#include <stdbool.h>
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -81,31 +83,31 @@ static unsigned short read_potent (int channel) {
 	return ADC1->DR;
 }
 
-// Calculates number of columns in a row
-static int row_width (int row) {
-	return (row%2) ? 16 : 8;
-}
-
-// Write into a segment on the map
-static void set_segment(map *m, int row, int col, unsigned char value) {
+// coordinate helper function, row 0 -> 6 = top, up left, up right, middle, low left, low right, bottom
+static unsigned char *segment_ptr (map *m, int row, int col) {
 	switch (row) {
-		case 0:
-			m->horizontal[0][col] = value;
-			break;
-		case 1:
-			m->vertical[0][col] = value;
-			break;
-		case 2:
-			m->horizontal[1][col] = value;
-			break;
-		case 3:
-			m->vertical[1][col] = value;
-			break;
-		case 4:
-			m->horizontal[2][col] = value;
-			break;
+		case 0: return &m->horizontal[0][col];
+		case 1: return &m->vertical[0][2*col];
+		case 2: return &m->vertical[0][2*col + 1];
+		case 3: return &m->horizontal[1][col];
+		case 4: return &m->vertical[1][2*col];
+		case 5: return &m->vertical[1][2*col + 1];
+		default: return &m->horizontal[2][col];
 	}
 }
+
+// segment mask for rows in the same order as above
+static const unsigned char row_mask[7] =
+{
+	SEG7_TOP, SEG7_TOP_LEFT, SEG7_TOP_RIGHT, SEG7_MIDDLE,
+	SEG7_BOTTOM_LEFT, SEG7_BOTTOM_RIGHT, SEG7_BOTTOM,
+};
+
+// convert glyph to active-high for draw_board
+static unsigned char glyph (char c) {
+	return ~_7SEG_ASCII[(unsigned char)c] & 0x7F;
+}
+
 
 char ramp = 0;
 char RED_BRT = 0;
@@ -225,41 +227,6 @@ int main(void)
 
   while (1)
   {
-//	  int i,j;
-//
-//	  Message_Pointer = &Message[0];
-//	  Save_Pointer = &Message[0];
-//	  Message_Length = sizeof(Message)/sizeof(Message[0]);
-//	  Delay_msec = 200;
-//	  Animate_On = 1;
-//
-//	  //********* Reset CRC value ********************
-//	  CRC->CR |= 1;
-//
-//	  //********* Calculate CRC **********************
-//	  for (i = 0; i < Message_Length; i++) {
-//		  CRC->DR = (uint32_t)Message[i];
-//	  }
-//
-//	  //********* Read CRC value into CRC_Rx  ********
-//	  CRC_Rx = CRC->DR;
-//
-//	  GPIOD->ODR = CRC_Rx ^ CRC_Tx;  //XOR the sent(uint32_t) Message[i]; and received CRC values and display on LEDs
-//
-//	  HAL_Delay(5000);           // Delay 5 seconds to allow message to scroll
-//
-//	  Animate_On = 0;            // Stop scrolling message
-//	  Seven_Segment(CRC_Tx);     // Display CRC for sent message
-//	  HAL_Delay(1000);           // Delay 1 second
-//	  for (i=0 ; i<8 ; i++)      // Clear the display
-//	  	  {
-//	  		  Seven_Segment_Digit(i,SPACE,0);
-//	  	  }
-//
-//	  HAL_Delay(500);           // Delay 1/2 second
-//	  Seven_Segment(CRC_Rx);    // Display CRC calculated from received message
-//	  HAL_Delay(1000);          // Delay for 1 second
-//
 
     /* USER CODE BEGIN 3 */
 
@@ -268,12 +235,61 @@ int main(void)
 
 	//  draw_board(players[PLAYER_A].maps[SHIP]); 	Draw test pattern
 
+	  // switch: 1 = vertical map, 0 = horizontal map
+	  bool vert = (GPIOC->IDR & (1 << 0)) != 0;
 
-	  int row = read_potent(1) * 5 / 4096;
-	  int col = read_potent(2) * row_width(row) / 4096;
+	  // gets a copy of the map
+	  map src = players[PLAYER_A].maps[SHIP];
 
-	  map view = players[PLAYER_A].maps[SHIP];
-	  set_segment(&view, row, col, CURSOR);
+	  // display digit the cursor is currently in
+	  int digit;
+
+	  // characters for coordinates
+	  char row_char, col_char;
+
+	  if (vert)
+	  {
+		  int r = read_potent(1) * 2  / 4096;
+		  int c = read_potent(2) * 16 / 4096;
+		  src.vertical[r][c] = CURSOR;
+		  digit = c / 2;
+		  row_char = 'B' + 2*r;
+		  col_char = "0123456789ABCDEF"[c];
+	  }
+	  else
+	  {
+		  int r = read_potent(1) * 3 / 4096;
+		  int c = read_potent(2) * 8 / 4096;
+		  src.horizontal[r][c] = CURSOR;
+		  digit = c;
+		  row_char = 'A' + 2*r;
+		  col_char = "0123456789ABCDEF"[c];
+	  }
+
+	  // scroll so that the cursor stays visible
+	  static int offset = 0;
+	  if (digit < offset)     offset = digit;
+	  if (digit > offset + 5) offset = digit - 5;
+
+	  // get coordinate glyphs
+	  unsigned char g_row = glyph(row_char);
+	  unsigned char g_col = glyph(col_char);
+
+	  // build map for the display
+	  map view;
+	  memset(&view, 0, sizeof view);
+
+	  for (int r = 0; r < 7; r++) {
+
+		  // write coordinates
+		  if (g_row & row_mask[r]) *segment_ptr(&view, r, 0) = HIT;
+		  if (g_col & row_mask[r]) *segment_ptr(&view, r, 1) = HIT;
+
+		  // write map
+		  for (int d = 0; d < 6; d++) {
+			  *segment_ptr(&view, r, d + 2) = *segment_ptr(&src, r, offset + d);
+		  }
+	  }
 	  draw_board(view);
 
   }
@@ -469,6 +485,7 @@ static void MX_GPIO_Init(void)
 }
 
 /* USER CODE BEGIN 4 */
+
 
 /* USER CODE END 4 */
 
