@@ -3,10 +3,10 @@
 ../Core/Src/tmpl.c:149:13:poll_potentiometers	4	static
 ../Core/Src/tmpl.c:159:13:timer_step	4	static
 ../Core/Src/tmpl.c:172:13:draw_board	32	static
-../Core/Src/tmpl.c:303:13:game_logic	8	static
-../Core/Src/tmpl.c:376:6:state_start	4	static
-../Core/Src/tmpl.c:386:6:state_p1_place	4	static
-../Core/Src/tmpl.c:396:6:state_p2_place	4	static
-../Core/Src/tmpl.c:406:6:state_p1_turn	4	static
-../Core/Src/tmpl.c:416:6:state_p2_turn	4	static
-../Core/Src/tmpl.c:426:6:state_result	4	static
+../Core/Src/tmpl.c:333:13:game_logic	8	static
+../Core/Src/tmpl.c:406:6:state_start	4	static
+../Core/Src/tmpl.c:416:6:state_p1_place	4	static
+../Core/Src/tmpl.c:426:6:state_p2_place	4	static
+../Core/Src/tmpl.c:436:6:state_p1_turn	4	static
+../Core/Src/tmpl.c:446:6:state_p2_turn	4	static
+../Core/Src/tmpl.c:456:6:state_result	4	static
