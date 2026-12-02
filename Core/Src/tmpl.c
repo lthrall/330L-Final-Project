@@ -45,6 +45,10 @@ struct
 	bool pc11;             // true IF PC11 is down ELSE false
 	unsigned short _pa[3]; // raw potentiometer values (3 potentiometers -> 3 values -> array of 3 shorts)
 	volatile unsigned int time;     // the time (in ms) since the board started (incremented by timer interrupt)
+	int cursor_row;
+	int cursor_column;
+	bool cursor_vertical;
+	bool fire_pressed;
 } 
 device_state =
 {
@@ -417,23 +421,61 @@ void state_start ( void )
 	return;
 }
 
-void state_p1_place ( void ) 
+void state_p1_place ( void )
 {
+    int size;
 
-	// todo
-	//
+    // First 3 boats are single-segment battleships
+    if (players[PLAYER_A].boats < 3)
+    {
+        size = 1;
+    }
+    // Last 2 boats are double-segment carriers
+    else
+    {
+        size = 2;
+    }
 
-	// done
-	return;
+    // Place boat when fire button is pressed
+    if (device_state.fire_pressed &&
+        players[PLAYER_A].boats < 5)
+    {
+        place_ship(&players[PLAYER_A],
+                   device_state.cursor_row,
+                   device_state.cursor_column,
+                   device_state.cursor_vertical,
+                   size);
+    }
+
+    return;
 }
 
 void state_p2_place ( void ) 
 {
+    int size;
 
-	// todo
-	//
+    // First 3 boats are single-segment battleships
+    if (players[PLAYER_B].boats < 3)
+    {
+        size = 1;
+    }
+    // Last 2 boats are double-segment carriers
+    else
+    {
+        size = 2;
+    }
 
-	// done
+    // Place boat when fire button is pressed
+    if (device_state.fire_pressed &&
+        players[PLAYER_B].boats < 5)
+    {
+        place_ship(&players[PLAYER_B],
+                   device_state.cursor_row,
+                   device_state.cursor_column,
+                   device_state.cursor_vertical,
+                   size);
+    }
+
 	return;
 }
 
