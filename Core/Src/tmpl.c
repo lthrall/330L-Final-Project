@@ -23,6 +23,9 @@ static fn_state state_p1_turn;
 static fn_state state_p2_turn;
 static fn_state state_result;
 
+// Check and place a ship on the player's map
+static bool place_ship(player *p, int row, int column, int vertical, int size);
+
 // data
 static fn_state *_pfn_states[] =
 {
@@ -42,6 +45,10 @@ struct
 	bool pc11;             // true IF PC11 is down ELSE false
 	unsigned short _pa[3]; // raw potentiometer values (3 potentiometers -> 3 values -> array of 3 shorts)
 	volatile unsigned int time;     // the time (in ms) since the board started (incremented by timer interrupt)
+	int cursor_row;
+	int cursor_column;
+	bool cursor_vertical;
+	bool fire_pressed;
 } 
 device_state =
 {
@@ -343,7 +350,8 @@ extern void game_logic ( void )
 	switch (state)
 	{
 		case STATE_START:
-			if ( device_state.pc10 )
+		// Start the game when PC11 is pressed
+			if ( device_state.pc11 )
 				state = STATE_P1_PLACE;
 			break;
 		
@@ -351,7 +359,7 @@ extern void game_logic ( void )
 		case STATE_P1_PLACE:
 
 			// transition
-			if ( 0 ) 
+			if (players[PLAYER_A].boats == 5) 
 				state = STATE_P2_PLACE;
 			
 			break;
@@ -359,9 +367,9 @@ extern void game_logic ( void )
 		// player 2 places boats
 		case STATE_P2_PLACE:
 
-			// transition
-			if ( 0 ) 
-				state = STATE_P2_PLACE;
+			// Move to Player 1's turn after Player 2 places all 5 boats
+			if (players[PLAYER_B].boats == 5) 
+				state = STATE_P1_TURN;
 
 			break;
 		
@@ -413,23 +421,61 @@ void state_start ( void )
 	return;
 }
 
-void state_p1_place ( void ) 
+void state_p1_place ( void )
 {
+    int size;
 
-	// todo
-	//
+    // First 3 boats are single-segment battleships
+    if (players[PLAYER_A].boats < 3)
+    {
+        size = 1;
+    }
+    // Last 2 boats are double-segment carriers
+    else
+    {
+        size = 2;
+    }
 
-	// done
-	return;
+    // Place boat when fire button is pressed
+    if (device_state.fire_pressed &&
+        players[PLAYER_A].boats < 5)
+    {
+        place_ship(&players[PLAYER_A],
+                   device_state.cursor_row,
+                   device_state.cursor_column,
+                   device_state.cursor_vertical,
+                   size);
+    }
+
+    return;
 }
 
 void state_p2_place ( void ) 
 {
+    int size;
 
-	// todo
-	//
+    // First 3 boats are single-segment battleships
+    if (players[PLAYER_B].boats < 3)
+    {
+        size = 1;
+    }
+    // Last 2 boats are double-segment carriers
+    else
+    {
+        size = 2;
+    }
 
-	// done
+    // Place boat when fire button is pressed
+    if (device_state.fire_pressed &&
+        players[PLAYER_B].boats < 5)
+    {
+        place_ship(&players[PLAYER_B],
+                   device_state.cursor_row,
+                   device_state.cursor_column,
+                   device_state.cursor_vertical,
+                   size);
+    }
+
 	return;
 }
 
@@ -461,4 +507,64 @@ void state_result ( void )
 
 	// done
 	return;
+}
+
+// Places a ship on the selected player's map
+// Returns true if placement succeeds, false if invalid
+static bool place_ship(player *p, int row, int column,
+	int vertical, int size)
+{
+// Select the player's ship map
+map *ship_map = &p->maps[SHIP];
+
+// Make sure ship size is valid
+if (size != 1 && size != 2)
+return false;
+
+// Place ship on horizontal segment map
+if (!vertical)
+{
+// Check map boundaries
+if (row < 0 || row >= 3 ||
+column < 0 || column + size > 8)
+return false;
+
+// Check for overlapping boats
+for (int i = 0; i < size; i++)
+{
+if (ship_map->horizontal[row][column + i] != STILL)
+return false;
+}
+
+// Store the ship positions
+for (int i = 0; i < size; i++)
+{
+ship_map->horizontal[row][column + i] = HIT;
+}
+}
+else
+{
+// Check map boundaries
+if (row < 0 || row >= 2 ||
+column < 0 || column + size > 16)
+return false;
+
+// Check for overlapping boats
+for (int i = 0; i < size; i++)
+{
+if (ship_map->vertical[row][column + i] != STILL)
+return false;
+}
+
+// Store the ship positions
+for (int i = 0; i < size; i++)
+{
+ship_map->vertical[row][column + i] = HIT;
+}
+}
+
+// Count the successfully placed boat
+p->boats++;
+
+return true;
 }
