@@ -26,6 +26,9 @@ static fn_state state_result;
 // Check and place a ship on the player's map
 static bool place_ship(player *p, int row, int column, int vertical, int size);
 
+static bool fire_shot(player *opponent, int row,
+	int column, int vertical);
+
 // data
 static fn_state *_pfn_states[] =
 {
@@ -565,6 +568,52 @@ ship_map->vertical[row][column + i] = HIT;
 
 // Count the successfully placed boat
 p->boats++;
+
+return true;
+}
+
+// Fires a shot at the opponent's map
+// Returns true if the shot is valid
+static bool fire_shot(player *opponent, int row,
+	int column, int vertical)
+{
+map *ship_map = &opponent->maps[SHIP];
+map *shot_map = &opponent->maps[SHOT];
+
+if (!vertical)
+{
+// Check boundaries
+if (row < 0 || row >= 3 ||
+column < 0 || column >= 8)
+return false;
+
+// Check if location was already attacked
+if (shot_map->horizontal[row][column] != STILL)
+return false;
+
+// Determine hit or miss
+if (ship_map->horizontal[row][column] == HIT)
+shot_map->horizontal[row][column] = HIT;
+else
+shot_map->horizontal[row][column] = MISS;
+}
+else
+{
+// Check boundaries
+if (row < 0 || row >= 2 ||
+column < 0 || column >= 16)
+return false;
+
+// Check if location was already attacked
+if (shot_map->vertical[row][column] != STILL)
+return false;
+
+// Determine hit or miss
+if (ship_map->vertical[row][column] == HIT)
+shot_map->vertical[row][column] = HIT;
+else
+shot_map->vertical[row][column] = MISS;
+}
 
 return true;
 }
