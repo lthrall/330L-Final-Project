@@ -137,10 +137,24 @@ int CRC_Tx = 0x1df78869;
 int CRC_Rx = 0;
 
 /* HELLO ECE-330L */
+/* Battleship title screen */
 char Message[] =
-		{SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,
-		CHAR_D,CHAR_I,CHAR_F,CHAR_F, CHAR_E,CHAR_R,CHAR_E,CHAR_N,CHAR_T,SPACE, SPACE, SPACE,
-		CHAR_M, CHAR_E, CHAR_S, CHAR_S, CHAR_A, CHAR_G, CHAR_E, SPACE, SPACE, SPACE, SPACE, SPACE, SPACE};
+{
+    SPACE, SPACE, SPACE, SPACE, SPACE, SPACE, SPACE, SPACE,
+
+    CHAR_B, CHAR_A, CHAR_T, CHAR_T, CHAR_L,
+    CHAR_E, CHAR_S, CHAR_H, CHAR_I, CHAR_P,
+
+    SPACE, SPACE, SPACE,
+
+    CHAR_P, CHAR_R, CHAR_E, CHAR_S, CHAR_S,
+
+    SPACE,
+
+    CHAR_S, CHAR_T, CHAR_A, CHAR_R, CHAR_T,
+
+    SPACE, SPACE, SPACE, SPACE, SPACE, SPACE, SPACE, SPACE
+};
 
 /* Declare array for Song */
 Music Song[100];
@@ -216,6 +230,18 @@ int main(void)
   TIM7->DIER |= 1; // Enable timer 7 interrupt
   TIM7->CR1 |= 1; // Enable timer counting
 
+  // Set up Battleship title scrolling message
+Message_Pointer = &Message[0];
+Save_Pointer = &Message[0];
+
+Message_Length = sizeof(Message) / sizeof(Message[0]);
+
+Delay_msec = 200;
+Delay_counter = 0;
+
+// Start scrolling the title message
+Animate_On = 1;
+
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -290,7 +316,12 @@ int main(void)
 			  *segment_ptr(&view, r, d + 2) = *segment_ptr(&src, r, offset + d);
 		  }
 	  }
-	  draw_board(view);
+
+    // Only draw the game board when no message is scrolling
+    if (Animate_On == 0)
+    {
+      draw_board(view);
+    }
 
   }
   /* USER CODE END 3 */

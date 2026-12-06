@@ -22,6 +22,8 @@ static fn_state state_p2_place;
 static fn_state state_p1_turn;
 static fn_state state_p2_turn;
 static fn_state state_result;
+static unsigned int result_start_time = 0;
+static bool result_started = false;
 
 // Game logic helper functions
 static bool place_ship(player *p, int row, int column,
@@ -547,7 +549,7 @@ void state_result ( void )
 // Only run this once when the result state begins
 if (!result_started)
 {
-	result_start_time == device_state.time;
+	result_start_time = device_state.time;
 	result_started = true;
 }
 if (winner == PLAYER_A)
