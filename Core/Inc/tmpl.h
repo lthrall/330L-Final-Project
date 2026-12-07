@@ -2,6 +2,7 @@
 // headers
 #include "main.h"
 #include "seg7.h"
+#include <stdbool.h>
 
 // enumeration definitions
 enum player_e
@@ -70,3 +71,5 @@ void input_poll ( void );
 void timer_step ( void );
 void draw_board ( map _map );
 void game_logic ( void );
+void get_cursor ( int *row, int *column, bool *vertical );
+map *display_map ( void );

@@ -208,14 +208,14 @@ if (Animate_On > 0)
 	if (Delay_counter > Delay_msec)
 	{
 		Delay_counter = 0;
-		Seven_Segment_Digit(7,*(Message_Pointer),0);
-		Seven_Segment_Digit(6,*(Message_Pointer+1),0);
-		Seven_Segment_Digit(5,*(Message_Pointer+2),0);
-		Seven_Segment_Digit(4,*(Message_Pointer+3),0);
-		Seven_Segment_Digit(3,*(Message_Pointer+4),0);
-		Seven_Segment_Digit(2,*(Message_Pointer+5),0);
-		Seven_Segment_Digit(1,*(Message_Pointer+6),0);
-		Seven_Segment_Digit(0,*(Message_Pointer+7),0);
+		Seven_Segment_ASCII(7,*(Message_Pointer),0);
+		Seven_Segment_ASCII(6,*(Message_Pointer+1),0);
+		Seven_Segment_ASCII(5,*(Message_Pointer+2),0);
+		Seven_Segment_ASCII(4,*(Message_Pointer+3),0);
+		Seven_Segment_ASCII(3,*(Message_Pointer+4),0);
+		Seven_Segment_ASCII(2,*(Message_Pointer+5),0);
+		Seven_Segment_ASCII(1,*(Message_Pointer+6),0);
+		Seven_Segment_ASCII(0,*(Message_Pointer+7),0);
 		Message_Pointer++;
 		if ((Message_Pointer - Save_Pointer) >= (Message_Length-8)) Message_Pointer = Save_Pointer;
 

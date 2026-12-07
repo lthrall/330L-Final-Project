@@ -10,11 +10,17 @@
 #include "tmpl.h"
 #include <stdio.h>
 #include <stdbool.h>
+#include <string.h>
 
 // forward declarations
 static void poll_switches ( void );
 static void poll_potentiometers ( void );
 static void store_message ( const char *p_message );
+
+// static data
+static int state = STATE_START;
+static bool shot_taken = false;
+static int winner = -1;
 
 static fn_state state_start;
 static fn_state state_p1_place;
@@ -37,6 +43,40 @@ static fn_state *_pfn_states[] =
 	[STATE_RESULT]   = state_result,
 };
 
+// boat list for tracking shots
+typedef struct
+{
+	int size;
+	int hits;
+	bool vertical;
+	int row[2];
+	int col[2];
+} boat;
+
+static boat boats[PLAYER_QUANTITY][5];
+
+// shot types
+typedef enum
+{
+	SHOT_INVALID,
+	SHOT_MISS,
+	SHOT_BATTLESHIP_SUNK,
+	SHOT_CARRIER_HIT,
+	SHOT_CARRIER_SUNK
+} shot_result;
+
+// shot results
+static const char *result_text[] =
+{
+		[SHOT_MISS] = "MISS",
+		[SHOT_BATTLESHIP_SUNK] = "BATTLESHIP SUNK!",
+		[SHOT_CARRIER_HIT] = "CARRIER HIT!",
+		[SHOT_CARRIER_SUNK] = "CARRIER SUNK!",
+};
+
+static shot_result fire_shot (int target, int row, int column, bool vertical);
+
+
 struct
 {
 	unsigned short sw;     // the switches (16 switches -> 16 bits -> short)
@@ -50,6 +90,7 @@ struct
 	bool cursor_vertical;
 	bool fire_pressed;
 } 
+
 device_state =
 {
 	.sw   = 0,
@@ -127,27 +168,124 @@ player players[PLAYER_QUANTITY]  =
 	},
 };
 
+// Message handling
+
+// message queue: each entry scrolls once, then the next starts
+static char msg_queue[4][32];
+static int  msg_count = 0, msg_index = 0;
+static unsigned int msg_end_time = 0;
+static char msg_buf[48];
+
+// start scrolling one message now
+static void store_message ( const char *p_message )
+{
+	// pad 8 spaces each side so the text scrolls fully on and off
+	snprintf(msg_buf, sizeof msg_buf, "        %s        ", p_message);
+	Message_Pointer = Save_Pointer = msg_buf;
+	Message_Length  = strlen(msg_buf);
+	Delay_msec      = 200;
+	Delay_counter   = 0;
+	Animate_On      = 1;
+	msg_end_time    = device_state.time + (Message_Length - 8) * (Delay_msec + 1);
+}
+
+// add a message to the queue
+static void queue_message ( const char *p_message )
+{
+	if (msg_count < 4) strncpy(msg_queue[msg_count++], p_message, 31);
+}
+
+// call once per loop: advance the queue; returns true while messages are showing
+static bool messages_busy ( void )
+{
+	if (Animate_On && device_state.time < msg_end_time) return true;
+	if (msg_index < msg_count) { store_message(msg_queue[msg_index++]); return true; }
+	Animate_On = 0;
+	msg_count = msg_index = 0;
+	return false;
+}
+
+// "PLAYER 1 Bx2 Cx1": ships still afloat
+static void queue_score ( int pi )
+{
+	int b = 0, c = 0;
+	for (int k = 0; k < players[pi].boats; k++)
+		if (boats[pi][k].hits < boats[pi][k].size)
+			(boats[pi][k].size == 1) ? b++ : c++;
+
+	char text[32];
+	snprintf(text, sizeof text, "PLAYER %d Bx%d Cx%d", pi + 1, b, c);
+	queue_message(text);
+}
+
+// stop any scrolling message and empty the queue
+static void clear_messages ( void )
+{
+	Animate_On = 0;
+	msg_count = msg_index = 0;
+}
+
+// returns number of player's ships still afloat
+static int ships_left ( int pi )
+{
+	int n = 0;
+	for (int k = 0; k < players[pi].boats; k++)
+		if (boats[pi][k].hits < boats[pi][k].size) n++;
+	return n;
+}
+
+// clear and reset for a new game
+// clear everything for a new game
+static void reset_game ( void )
+{
+	memset(players, 0, sizeof players);
+	memset(boats,   0, sizeof boats);
+	clear_messages();
+	shot_taken = false;
+	winner = -1;
+}
+
 extern void input_poll ( void )
 {
-
-	// poll the switches
+	// read the hardware
 	poll_switches();
-
-	// poll the potentiometers
 	poll_potentiometers();
 
-	// todo: poll any other input devices
-	//
+	// buttons (from the switch register)
+	static bool pc10_prev = false;
+	device_state.pc10 = (device_state.sw & (1 << 10)) == 0;
+	device_state.pc11 = (device_state.sw & (1 << 11)) == 0;
+	device_state.fire_pressed = device_state.pc10 && !pc10_prev;
+	pc10_prev = device_state.pc10;
 
-	// done
+	// cursor: switch 0 picks the map, pot 1 = row, pot 2 = column
+	device_state.cursor_vertical = (device_state.sw & (1 << 0)) == 0;
+	if (device_state.cursor_vertical)
+	{
+		device_state.cursor_row    = device_state._pa[0] * 2  / 4096;  // 0..1
+		device_state.cursor_column = device_state._pa[1] * 16 / 4096;  // 0..15
+	}
+	else
+	{
+		device_state.cursor_row    = device_state._pa[0] * 3 / 4096;   // 0..2
+		device_state.cursor_column = device_state._pa[1] * 8 / 4096;   // 0..7
+	}
 	return;
+}
+
+// read one ADC1 channel (PA1 -> 1, PA2 -> 2, PA3 -> 3), returns 0..4095
+static unsigned short read_adc ( int channel )
+{
+	ADC1->SQR3 = channel;              // select channel
+	ADC1->CR2 |= (1 << 30);            // start conversion
+	while ( !(ADC1->SR & (1 << 1)) );  // wait for end of conversion
+	return ADC1->DR;
 }
 
 static void poll_switches ( void )
 {
-
-	// todo: store the state of the switches in device_state.sw
-	//
+	// store the state of the switches in device_state.sw
+	device_state.sw = GPIOC->IDR & 0xFFFF;
 
 	// done
 	return;
@@ -155,9 +293,9 @@ static void poll_switches ( void )
 
 static void poll_potentiometers ( void )
 {
-
-	// todo: iterate through each potentiometer and store the value in the corresponding index of device_state._pa
-	//
+	// read each potentiometer into device_state._pa (PA1, PA2, PA3)
+	for (int i = 0; i < 3; i++)
+		device_state._pa[i] = read_adc(i + 1);
 
 	// done
 	return;
@@ -165,15 +303,19 @@ static void poll_potentiometers ( void )
 
 extern void timer_step ( void )
 {
-
-	// todo: call this function from the SysTick handler
-	//
-
 	// increment the time
 	device_state.time++;
 
 	// done
 	return;
+}
+
+// used to set cursor location from main loop
+extern void get_cursor(int *row, int *column, bool *vertical)
+{
+	*row      = device_state.cursor_row;
+	*column   = device_state.cursor_column;
+	*vertical = device_state.cursor_vertical;
 }
 
 extern void draw_board ( map _map )
@@ -340,9 +482,6 @@ extern void draw_board ( map _map )
 extern void game_logic ( void )
 {
 
-	// static data
-	static int state = STATE_START;
-
 	// update
 	_pfn_states[state]();
 
@@ -352,7 +491,10 @@ extern void game_logic ( void )
 		case STATE_START:
 		// Start the game when PC11 is pressed
 			if ( device_state.pc11 )
+			{
+				clear_messages();
 				state = STATE_P1_PLACE;
+			}
 			break;
 		
 		// player 1 places boats
@@ -375,30 +517,29 @@ extern void game_logic ( void )
 		
 		// player 1 takes a shot
 		case STATE_P1_TURN:
-
-			// transition
-			if ( 0 ) 
-				state = STATE_P2_TURN;
-			else if ( 0 )
-				state = STATE_RESULT;
-
+			if (shot_taken && !Animate_On && msg_index >= msg_count)
+			{
+				shot_taken = false;
+				state = (winner >= 0) ? STATE_RESULT : STATE_P2_TURN;
+			}
 			break;
 		
 		// player 2 takes a shot
 		case STATE_P2_TURN:
-
-			// transition
-			if ( 0 ) 
-				state = STATE_P1_TURN;
-			else 
-				state = STATE_RESULT;
-
+			if (shot_taken && !Animate_On && msg_index >= msg_count)
+			{
+				shot_taken = false;
+				state = (winner >= 0) ? STATE_RESULT : STATE_P1_TURN;
+			}
 			break;
 
 		// game over
 		case STATE_RESULT:
 			if ( device_state.pc10 )
+			{
+				reset_game();
 				state = STATE_START;
+			}
 			break;
 
 		// unknown state -> reset
@@ -413,11 +554,10 @@ extern void game_logic ( void )
 
 void state_start ( void ) 
 {
-
-	// todo
-	//
-
-	// done
+	if (!messages_busy())
+	{
+		queue_message("BATTLESHIP    PRESS START    ");
+	}
 	return;
 }
 
@@ -481,90 +621,170 @@ void state_p2_place ( void )
 
 void state_p1_turn ( void ) 
 {
+	if (messages_busy()) return;
 
-	// todo
-	//
+	if (device_state.fire_pressed)
+	{
+		shot_result r = fire_shot(PLAYER_B, device_state.cursor_row, device_state.cursor_column, device_state.cursor_vertical);
+		if (r == SHOT_INVALID) return;
 
-	// done
-	return;
+		queue_message(result_text[r]);
+		queue_score(PLAYER_B);
+		if (ships_left(PLAYER_B) == 0)
+		{
+			queue_message("PLAYER 1 VICTORY!");
+			winner = PLAYER_A;
+		} else
+		{
+			queue_message("PLAYER 2 START");
+		}
+		shot_taken = true;
+	}
 }
+
 
 void state_p2_turn ( void ) 
 {
+	if (messages_busy()) return;
 
-	// todo
-	//
+		if (device_state.fire_pressed)
+		{
+			shot_result r = fire_shot(PLAYER_A, device_state.cursor_row, device_state.cursor_column, device_state.cursor_vertical);
+			if (r == SHOT_INVALID) return;
 
-	// done
-	return;
+			queue_message(result_text[r]);
+			queue_score(PLAYER_A);
+			if (ships_left(PLAYER_A) == 0)
+			{
+				queue_message("PLAYER 2 VICTORY!");
+				winner = PLAYER_B;
+			} else
+			{
+				queue_message("PLAYER 1 START");
+			}
+			shot_taken = true;
+		}
 }
 
 void state_result ( void ) 
 {
-
-	// todo
-	//
-
-	// done
+	// keep scrolling the winner until PC10 is pressed
+	if (!messages_busy())
+		queue_message(winner == PLAYER_A ? "PLAYER 1 VICTORY!" : "PLAYER 2 VICTORY!");
 	return;
 }
 
 // Places a ship on the selected player's map
 // Returns true if placement succeeds, false if invalid
-static bool place_ship(player *p, int row, int column,
-	int vertical, int size)
+static bool place_ship(player *p, int row, int column, int vertical, int size)
 {
-// Select the player's ship map
-map *ship_map = &p->maps[SHIP];
+	// Select the player's ship map
+	map *ship_map = &p->maps[SHIP];
 
-// Make sure ship size is valid
-if (size != 1 && size != 2)
-return false;
+	// Make sure ship size is valid
+	if (size != 1 && size != 2)
+		return false;
 
-// Place ship on horizontal segment map
-if (!vertical)
-{
-// Check map boundaries
-if (row < 0 || row >= 3 ||
-column < 0 || column + size > 8)
-return false;
+	// Place ship on horizontal segment map
+	if (!vertical)
+	{
+		// Check map boundaries
+		if (row < 0 || row >= 3 ||column < 0 || column + size > 8)
+			return false;
 
-// Check for overlapping boats
-for (int i = 0; i < size; i++)
-{
-if (ship_map->horizontal[row][column + i] != STILL)
-return false;
+		// Check for overlapping boats
+		for (int i = 0; i < size; i++)
+		{
+			if (ship_map->horizontal[row][column + i] != STILL)
+				return false;
+		}
+
+		// Store the ship positions
+		boat *b = &boats[p - players][p->boats];
+		b->size = size;
+		b->hits = 0;
+		b->vertical = vertical;
+		for (int i = 0; i < size; i++)
+		{
+			ship_map->horizontal[row][column + i] = HIT;
+			b->row[i] = row;
+			b->col[i] = column + i;
+		}
+	} else
+	{
+		// Check map boundaries
+		if (row < 0 || row >= 2 || column < 0 || column + size > 16)
+			return false;
+
+		// Check for overlapping boats
+		for (int i = 0; i < size; i++)
+		{
+			if (ship_map->vertical[row][column + i] != STILL)
+				return false;
+		}
+
+		// Store the ship positions
+		boat *b = &boats[p - players][p->boats];
+		b->size = size;
+		b->hits = 0;
+		b->vertical = vertical;
+		for (int i = 0; i < size; i++)
+		{
+			ship_map->vertical[row][column + i] = HIT;
+			b->row[i] = row;
+			b->col[i] = column + i;
+		}
+	}
+
+	// Count the successfully placed boat
+	p->boats++;
+
+	return true;
 }
 
-// Store the ship positions
-for (int i = 0; i < size; i++)
+// Locate the boat in a cell
+static boat *find_boat (int pi, int row, int col, bool vertical)
 {
-ship_map->horizontal[row][column + i] = HIT;
-}
-}
-else
-{
-// Check map boundaries
-if (row < 0 || row >= 2 ||
-column < 0 || column + size > 16)
-return false;
-
-// Check for overlapping boats
-for (int i = 0; i < size; i++)
-{
-if (ship_map->vertical[row][column + i] != STILL)
-return false;
+	for (int k = 0; k < players[pi].boats; k++)
+	{
+		boat *b = &boats[pi][k];
+		if (b->vertical != vertical) continue;
+		for (int i = 0; i < b->size; i++)
+		{
+			if (b->row[i] == row && b->col[i] == col) return b;
+		}
+	}
+	return NULL;
 }
 
-// Store the ship positions
-for (int i = 0; i < size; i++)
+// Fire a shot at a target and record hit or miss on the shot map
+// Returns shot result
+static shot_result fire_shot (int target, int row, int column, bool vertical)
 {
-ship_map->vertical[row][column + i] = HIT;
-}
+	player *t = &players[target];
+	unsigned char *ship = vertical ? &t->maps[SHIP].vertical[row][column] : &t->maps[SHIP].horizontal[row][column];
+	unsigned char *shot = vertical ? &t->maps[SHOT].vertical[row][column] : &t->maps[SHOT].horizontal[row][column];
+
+	if (*shot != STILL) return SHOT_INVALID;
+	if (*ship == STILL) { *shot = MISS; return SHOT_MISS; }
+
+	*shot = HIT;
+	boat *b = find_boat(target, row, column, vertical);
+	if (!b) return SHOT_BATTLESHIP_SUNK;   // shouldn't happen
+	b->hits++;
+	if (b->size == 1) return SHOT_BATTLESHIP_SUNK;
+	return (b->hits == b->size) ? SHOT_CARRIER_SUNK : SHOT_CARRIER_HIT;
 }
 
-// Count the successfully placed boat
-p->boats++;
-
-return true;
+// Select which map should display
+extern map *display_map ( void )
+{
+	switch (state)
+	{
+		case STATE_P1_PLACE: return &players[PLAYER_A].maps[SHIP];
+		case STATE_P2_PLACE: return &players[PLAYER_B].maps[SHIP];
+		case STATE_P1_TURN:  return &players[PLAYER_B].maps[SHOT];
+		case STATE_P2_TURN:  return &players[PLAYER_A].maps[SHOT];
+		default:             return &players[PLAYER_A].maps[SHIP];
+	}
 }

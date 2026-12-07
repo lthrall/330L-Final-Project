@@ -74,15 +74,6 @@ void MX_USB_HOST_Process(void);
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
 
-
-// Reads potentiometer value
-static unsigned short read_potent (int channel) {
-	ADC1->SQR3 = channel;
-	ADC1->CR2 |= (1 << 30);
-	while(!(ADC1->SR & 1<<1));
-	return ADC1->DR;
-}
-
 // coordinate helper function, row 0 -> 6 = top, up left, up right, middle, low left, low right, bottom
 static unsigned char *segment_ptr (map *m, int row, int col) {
 	switch (row) {
@@ -233,38 +224,18 @@ int main(void)
 	  input_poll();
 	  game_logic();
 
-	//  draw_board(players[PLAYER_A].maps[SHIP]); 	Draw test pattern
+	  int r, c;
+	  bool vert;
+	  get_cursor(&r, &c, &vert);
 
-	  // switch: 1 = vertical map, 0 = horizontal map
-	  bool vert = (GPIOC->IDR & (1 << 0)) != 0;
+	  int  digit    = vert ? c / 2 : c;
+	  char row_char = vert ? 'B' + 2*r : 'A' + 2*r;
+	  char col_char = "0123456789ABCDEF"[c];
 
-	  // gets a copy of the map
-	  map src = players[PLAYER_A].maps[SHIP];
-
-	  // display digit the cursor is currently in
-	  int digit;
-
-	  // characters for coordinates
-	  char row_char, col_char;
-
-	  if (vert)
-	  {
-		  int r = read_potent(1) * 2  / 4096;
-		  int c = read_potent(2) * 16 / 4096;
-		  src.vertical[r][c] = CURSOR;
-		  digit = c / 2;
-		  row_char = 'B' + 2*r;
-		  col_char = "0123456789ABCDEF"[c];
-	  }
-	  else
-	  {
-		  int r = read_potent(1) * 3 / 4096;
-		  int c = read_potent(2) * 8 / 4096;
-		  src.horizontal[r][c] = CURSOR;
-		  digit = c;
-		  row_char = 'A' + 2*r;
-		  col_char = "0123456789ABCDEF"[c];
-	  }
+	  // copy of the current map with the cursor on it
+	  map src = *display_map();
+	  if (vert) src.vertical[r][c]   = CURSOR;
+	  else      src.horizontal[r][c] = CURSOR;
 
 	  // scroll so that the cursor stays visible
 	  static int offset = 0;
@@ -290,7 +261,9 @@ int main(void)
 			  *segment_ptr(&view, r, d + 2) = *segment_ptr(&src, r, offset + d);
 		  }
 	  }
-	  draw_board(view);
+
+	  // draw board if no message playing
+	  if (!Animate_On) draw_board(view);
 
   }
   /* USER CODE END 3 */
