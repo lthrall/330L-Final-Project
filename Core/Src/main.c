@@ -74,7 +74,7 @@ void MX_USB_HOST_Process(void);
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
 
-// coordinate helper function, row 0 -> 6 = top, up left, up right, middle, low left, low right, bottom
+// Coordinate helper function, row 0 -> 6 = top, up left, up right, middle, low left, low right, bottom
 static unsigned char *segment_ptr (map *m, int row, int col) {
 	switch (row) {
 		case 0: return &m->horizontal[0][col];
@@ -87,14 +87,14 @@ static unsigned char *segment_ptr (map *m, int row, int col) {
 	}
 }
 
-// segment mask for rows in the same order as above
+// Segment mask for rows in the same order as above
 static const unsigned char row_mask[7] =
 {
 	SEG7_TOP, SEG7_TOP_LEFT, SEG7_TOP_RIGHT, SEG7_MIDDLE,
 	SEG7_BOTTOM_LEFT, SEG7_BOTTOM_RIGHT, SEG7_BOTTOM,
 };
 
-// convert glyph to active-high for draw_board
+// Convert glyph to active-high for draw_board
 static unsigned char glyph (char c) {
 	return ~_7SEG_ASCII[(unsigned char)c] & 0x7F;
 }
@@ -232,37 +232,37 @@ int main(void)
 	  char row_char = vert ? 'B' + 2*r : 'A' + 2*r;
 	  char col_char = "0123456789ABCDEF"[c];
 
-	  // copy of the current map with the cursor on it
+	  // Copy of the current map with the cursor on it
 	  map src = *display_map();
 	  if (vert) src.vertical[r][c]   = CURSOR;
 	  else      src.horizontal[r][c] = CURSOR;
 
-	  // scroll so that the cursor stays visible
+	  // Scroll so that the cursor stays visible
 	  static int offset = 0;
 	  if (digit < offset)     offset = digit;
 	  if (digit > offset + 5) offset = digit - 5;
 
-	  // get coordinate glyphs
+	  // Get coordinate glyphs
 	  unsigned char g_row = glyph(row_char);
 	  unsigned char g_col = glyph(col_char);
 
-	  // build map for the display
+	  // Build map for the display
 	  map view;
 	  memset(&view, 0, sizeof view);
 
 	  for (int r = 0; r < 7; r++) {
 
-		  // write coordinates
+		  // Write coordinates
 		  if (g_row & row_mask[r]) *segment_ptr(&view, r, 0) = HIT;
 		  if (g_col & row_mask[r]) *segment_ptr(&view, r, 1) = HIT;
 
-		  // write map
+		  // Write map
 		  for (int d = 0; d < 6; d++) {
 			  *segment_ptr(&view, r, d + 2) = *segment_ptr(&src, r, offset + d);
 		  }
 	  }
 
-	  // draw board if no message playing
+	  // Draw board if no message playing
 	  if (!Animate_On) draw_board(view);
 
   }

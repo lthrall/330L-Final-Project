@@ -1,8 +1,7 @@
-../Core/Src/main.c:79:23:read_potent	2
-../Core/Src/main.c:87:23:segment_ptr	7
-../Core/Src/main.c:107:22:glyph	1
-../Core/Src/main.c:155:5:main	12
-../Core/Src/main.c:303:6:SystemClock_Config	3
-../Core/Src/main.c:362:13:MX_TIM7_Init	3
-../Core/Src/main.c:400:13:MX_GPIO_Init	1
-../Core/Src/main.c:498:6:Error_Handler	1
+../Core/Src/main.c:78:23:segment_ptr	7
+../Core/Src/main.c:98:22:glyph	1
+../Core/Src/main.c:146:5:main	12
+../Core/Src/main.c:276:6:SystemClock_Config	3
+../Core/Src/main.c:335:13:MX_TIM7_Init	3
+../Core/Src/main.c:373:13:MX_GPIO_Init	1
+../Core/Src/main.c:471:6:Error_Handler	1
