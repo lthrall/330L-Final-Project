@@ -506,6 +506,7 @@ extern void game_logic ( void )
 		// Start the game when PC11 is pressed
 			if ( device_state.pc11 )
 			{
+				sound_place();
 				clear_messages();
 				queue_message("PLAYER 1 PLACE");
 				state = STATE_P1_PLACE;
@@ -558,9 +559,9 @@ extern void game_logic ( void )
 			}
 			break;
 
-		// Game over, return upon pressing start or after 10 seconds
+		// Game over, return upon pressing start or after 20 seconds
 		case STATE_RESULT:
-			if ( device_state.pc10  || device_state.time - result_start_time >= 10000)
+			if ( device_state.pc10  || device_state.time - result_start_time >= 20000)
 			{
 				reset_game();
 				state = STATE_START;
@@ -579,6 +580,12 @@ extern void game_logic ( void )
 
 void state_start ( void ) 
 {
+	// Loop the title music
+	if (!Music_ON || Song[INDEX].end)
+	{
+		sound_title();
+	}
+
 	if (!messages_busy())
 	{
 		queue_message("BATTLESHIP    PRESS START    ");
@@ -612,8 +619,7 @@ void state_p1_place ( void )
                    device_state.cursor_row,
                    device_state.cursor_column,
                    device_state.cursor_vertical,
-                   size));
-
+                   size))
 				   {
 					sound_place();
 				   }
@@ -648,8 +654,7 @@ void state_p2_place ( void )
                    device_state.cursor_row,
                    device_state.cursor_column,
                    device_state.cursor_vertical,
-                   size));
-
+                   size))
 				   {
 					sound_place();
 				   }

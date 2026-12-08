@@ -37,6 +37,7 @@ extern "C" {
 
 /* Exported types ------------------------------------------------------------*/
 /* USER CODE BEGIN ET */
+#define SONG_MAX 460
 typedef struct music {
 	int note;
 	int size;
@@ -55,7 +56,7 @@ extern char DIM_Enable;
 extern int TONE;
 extern int COUNT;
 extern int INDEX;
-extern Music Song[100];
+extern Music Song[SONG_MAX];
 extern int Note;
 extern int Save_Note;
 extern int Vibrato_Depth;
@@ -84,7 +85,15 @@ extern int Delay_counter;
 void Error_Handler(void);
 
 /* USER CODE BEGIN EFP */
-
+void sound_play_song(const Music *s);
+void sound_play_note(int note, int duration_ms);
+void sound_stop(void);
+void sound_place(void);
+void sound_miss(void);
+void sound_hit(void);
+void sound_sunk(void);
+void sound_victory(void);
+void sound_title(void);
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/
