@@ -608,11 +608,15 @@ void state_p1_place ( void )
     if (device_state.fire_pressed &&
         players[PLAYER_A].boats < 5)
     {
-        place_ship(&players[PLAYER_A],
+        if(place_ship(&players[PLAYER_A],
                    device_state.cursor_row,
                    device_state.cursor_column,
                    device_state.cursor_vertical,
-                   size);
+                   size));
+
+				   {
+					sound_place();
+				   }
     }
 
     return;
@@ -640,11 +644,15 @@ void state_p2_place ( void )
     if (device_state.fire_pressed &&
         players[PLAYER_B].boats < 5)
     {
-        place_ship(&players[PLAYER_B],
+        if(place_ship(&players[PLAYER_B],
                    device_state.cursor_row,
                    device_state.cursor_column,
                    device_state.cursor_vertical,
-                   size);
+                   size));
+
+				   {
+					sound_place();
+				   }
     }
 
 	return;
@@ -659,11 +667,32 @@ void state_p1_turn ( void )
 		shot_result r = fire_shot(PLAYER_B, device_state.cursor_row, device_state.cursor_column, device_state.cursor_vertical);
 		if (r == SHOT_INVALID) return;
 
+		// Play sound based on shot result
+switch (r)
+{
+    case SHOT_MISS:
+        sound_miss();
+        break;
+
+    case SHOT_CARRIER_HIT:
+        sound_hit();
+        break;
+
+    case SHOT_BATTLESHIP_SUNK:
+    case SHOT_CARRIER_SUNK:
+        sound_sunk();
+        break;
+
+    default:
+        break;
+}
+
 		queue_message(result_text[r]);
 		queue_score(PLAYER_B);
 		if (ships_left(PLAYER_B) == 0)
 		{
 			queue_message("PLAYER 1 VICTORY!");
+			sound_victory();
 			winner = PLAYER_A;
 		} else
 		{
@@ -683,11 +712,32 @@ void state_p2_turn ( void )
 			shot_result r = fire_shot(PLAYER_A, device_state.cursor_row, device_state.cursor_column, device_state.cursor_vertical);
 			if (r == SHOT_INVALID) return;
 
+			// Play sound based on shot result
+switch (r)
+{
+    case SHOT_MISS:
+        sound_miss();
+        break;
+
+    case SHOT_CARRIER_HIT:
+        sound_hit();
+        break;
+
+    case SHOT_BATTLESHIP_SUNK:
+    case SHOT_CARRIER_SUNK:
+        sound_sunk();
+        break;
+
+    default:
+        break;
+}
+
 			queue_message(result_text[r]);
 			queue_score(PLAYER_A);
 			if (ships_left(PLAYER_A) == 0)
 			{
 				queue_message("PLAYER 2 VICTORY!");
+				sound_victory();
 				winner = PLAYER_B;
 			} else
 			{

@@ -136,6 +136,83 @@ char Message[] =
 /* Declare array for Song */
 Music Song[100];
 
+// Play a single sound using the Lab 6 timer system
+void sound_play_note(int note, int duration_ms)
+{
+    if (note <= 0 || duration_ms <= 0)
+        return;
+
+    // Protect shared sound variables from timer interrupts
+    uint32_t saved_interrupts = __get_PRIMASK();
+    __disable_irq();
+
+    Music_ON = 0;
+
+    // Load the sound into the first song entry
+    Song[0].note = note;
+    Song[0].tempo = duration_ms;
+    Song[0].size = 1;
+    Song[0].space = 0;
+    Song[0].end = 1;
+
+    // Reset playback counters
+    INDEX = 0;
+    COUNT = 0;
+    TONE = 0;
+    Save_Note = note;
+    Vibrato_Count = 0;
+
+    // Start playback
+    Music_ON = 1;
+
+    __set_PRIMASK(saved_interrupts);
+}
+
+// Stop the currently playing sound
+void sound_stop(void)
+{
+    uint32_t saved_interrupts = __get_PRIMASK();
+    __disable_irq();
+
+    Music_ON = 0;
+    COUNT = 0;
+    TONE = 0;
+
+    // Turn off the speaker output
+    GPIOD->ODR &= ~(1U << 0);
+
+    __set_PRIMASK(saved_interrupts);
+}
+
+// Sound when a player successfully places a ship
+void sound_place(void)
+{
+    sound_play_note(120, 100);
+}
+
+// Sound when a shot misses
+void sound_miss(void)
+{
+    sound_play_note(240, 200);
+}
+
+// Sound when a carrier is hit
+void sound_hit(void)
+{
+    sound_play_note(100, 150);
+}
+
+// Sound when a battleship or carrier sinks
+void sound_sunk(void)
+{
+    sound_play_note(180, 350);
+}
+
+// Sound when a player wins
+void sound_victory(void)
+{
+    sound_play_note(80, 600);
+}
 
 /* USER CODE END 0 */
 

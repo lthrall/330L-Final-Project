@@ -73,3 +73,14 @@ void draw_board ( map _map );
 void game_logic ( void );
 void get_cursor ( int *row, int *column, bool *vertical );
 map *display_map ( void );
+
+// Sound playback functions
+void sound_play_note(int note, int duration_ms);
+void sound_stop(void);
+
+// Battleship sound effects
+void sound_place(void);
+void sound_miss(void);
+void sound_hit(void);
+void sound_sunk(void);
+void sound_victory(void);

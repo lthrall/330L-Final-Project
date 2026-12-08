@@ -269,6 +269,12 @@ void TIM7_IRQHandler(void)
 					INDEX++;
 					Save_Note = Song[INDEX].note;
 				}
+        else
+        {
+          // The last note finished
+          Music_ON = 0;
+          GPIOD->ODR &= ~(1U << 0);
+        }
 	}
 	else if (Music_ON == 0)
 		{
