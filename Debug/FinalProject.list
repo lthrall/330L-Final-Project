@@ -686,11 +686,11 @@ __STATIC_FORCEINLINE void __set_PRIMASK(uint32_t priMask)
  8000728:	2000018c 	.word	0x2000018c
 
 0800072c <sound_title>:
-//// Sound when a player wins
-//void sound_victory(void)
-//{
-//    sound_play_note(80, 600);
-//}
+    GPIOD->ODR &= ~(1U << 0);
+
+    __set_PRIMASK(saved_interrupts);
+}
+
 void sound_title(void)   { sound_play_song(title_song); }
  800072c:	b580      	push	{r7, lr}
  800072e:	af00      	add	r7, sp, #0

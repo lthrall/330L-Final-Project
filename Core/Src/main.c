@@ -913,35 +913,6 @@ void sound_stop(void)
     __set_PRIMASK(saved_interrupts);
 }
 
-//// Sound when a player successfully places a ship
-//void sound_place(void)
-//{
-//    sound_play_note(120, 100);
-//}
-//
-//// Sound when a shot misses
-//void sound_miss(void)
-//{
-//    sound_play_note(240, 200);
-//}
-//
-//// Sound when a carrier is hit
-//void sound_hit(void)
-//{
-//    sound_play_note(100, 150);
-//}
-//
-//// Sound when a battleship or carrier sinks
-//void sound_sunk(void)
-//{
-//    sound_play_note(180, 350);
-//}
-//
-//// Sound when a player wins
-//void sound_victory(void)
-//{
-//    sound_play_note(80, 600);
-//}
 void sound_title(void)   { sound_play_song(title_song); }
 void sound_place(void)   { sound_play_song(sfx_select); }
 void sound_miss(void)    { sound_play_song(sfx_miss); }
